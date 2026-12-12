@@ -344,7 +344,7 @@ textarea{min-height:80px;resize:vertical}
         <button type="button" data-bg="zielen" style="--a:#080d0b;--b:#18342a"><b></b>Zieleń</button>
       </div></div></div>
     <div class="menu" id="menu"><button type="button" id="mbtn" aria-haspopup="true">Dane ▾</button>
-      <div class="pop"><button type="button" id="expCsv">Eksport do Excela (CSV)</button><button type="button" id="expJson">Kopia zapasowa (plik JSON)</button><button type="button" id="impBtn">Wczytaj kopię zapasową…</button><button type="button" id="bmBtn">Przycisk „Zapisz ofertę”…</button><button type="button" id="instBtn">Zainstaluj na tym urządzeniu…</button></div></div>
+      <div class="pop"><button type="button" id="expCsv">Eksport do Excela (CSV)</button><button type="button" id="expJson">Kopia zapasowa (plik JSON)</button><button type="button" id="impBtn">Wczytaj kopię zapasową…</button><button type="button" id="bmBtn">Przycisk „Zapisz ofertę”…</button><button type="button" id="instBtn">Zainstaluj na tym urządzeniu…</button><button type="button" id="clrBtn" class="danger">Wyczyść wszystkie dane…</button></div></div>
     <button class="pri" id="add" type="button">+ Dodaj ofertę</button>
   </div>
   <input type="file" id="imp" accept=".json,application/json" hidden>
@@ -426,6 +426,16 @@ textarea{min-height:80px;resize:vertical}
   <div class="hd"><h2>Synchronizacja</h2><button type="button" id="syncx" aria-label="Zamknij">✕</button></div>
   <div id="syncBody" class="sbody"></div>
 </div></dialog>
+<dialog id="clrd"><form id="clrF">
+  <div class="hd"><h2>Wyczyścić wszystkie dane?</h2><button type="button" id="clrx" aria-label="Zamknij">✕</button></div>
+  <div class="sbody">
+    <div class="warnbox" style="margin:6px 0 14px;background:rgba(255,107,122,.1);border-color:rgba(255,107,122,.35)">Usuniesz <b id="clrN">0 aplikacji</b> razem z notatkami i historią. <span id="clrWhere"></span> Tego nie da się cofnąć.</div>
+    <p class="sp">Zanim usuniesz, zrób kopię zapasową. Z niej możesz wszystko przywrócić w menu Dane → Wczytaj kopię zapasową.</p>
+    <div class="sa" style="margin:0 0 16px"><button type="button" id="clrBak">Pobierz kopię zapasową</button></div>
+    <label>Wpisz <b style="color:var(--red)">usuń</b>, żeby potwierdzić<input id="clrIn" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <div class="ft"><span></span><span class="acts"><button type="button" id="clrNo">Anuluj</button><button type="submit" id="clrGo" class="pri" style="background:linear-gradient(180deg,#ff7d8a,#e5485a)" disabled>Usuń wszystko</button></span></div>
+</form></dialog>
 <datalist id="zr"><option>LinkedIn</option><option>Pracuj.pl</option><option>Just Join IT</option><option>No Fluff Jobs</option><option>Strona firmy</option><option>Polecenie</option><option>OLX Praca</option><option>Indeed</option></datalist>
 <div class="toast" id="toast" role="status"><span id="tt"></span><button type="button" id="undo">Cofnij</button></div>
 
@@ -952,6 +962,26 @@ $('del').onclick=async()=>{
   try{await remove(a.id);lastDel=a;toast('Usunięto: '+a.firma,true)}catch(e){toast('Nie udało się usunąć.',false)}
 };
 
+/* ---------- clear all data ---------- */
+$('clrBtn').onclick=()=>{
+  $('menu').classList.remove('on');
+  if(!items.length){toast(loaded?'Nie ma czego usuwać: widzisz tylko przykładowe karty.':'Dane jeszcze się wczytują.',false);return}
+  const n=items.length;$('clrN').textContent=n+' '+(n===1?'aplikację':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'aplikacje':'aplikacji');
+  $('clrWhere').textContent=cloud?'Znikną też z chmury, czyli ze wszystkich Twoich urządzeń.':col?'Znikną z Twojego konta Claude.':'Znikną z tej przeglądarki.';
+  $('clrIn').value='';$('clrGo').disabled=true;$('clrd').showModal();$('clrIn').focus();
+};
+$('clrIn').addEventListener('input',()=>{$('clrGo').disabled=$('clrIn').value.trim().toLowerCase().replace('usun','usuń')!=='usuń'});
+$('clrx').onclick=$('clrNo').onclick=()=>$('clrd').close();
+$('clrBak').onclick=()=>$('expJson').click();
+$('clrF').addEventListener('submit',async e=>{
+  e.preventDefault();if($('clrGo').disabled)return;
+  const all=[...items],n=all.length;$('clrd').close();closeDrawer();
+  try{
+    if(local&&!cloud){items=[];saveLocal();anim=true;render()}
+    else{for(const a of all)await remove(a.id)}
+    lastDel=null;undoFn=null;toast('Usunięto wszystkie dane ('+n+').',false);
+  }catch(err){toast('Nie udało się usunąć wszystkiego. Spróbuj ponownie.',false)}
+});
 /* ---------- background theme picker ---------- */
 const BGC={czern:'#09090b',grafit:'#08090c',granat:'#0a0f1d',cieply:'#0e0c0a',zielen:'#080d0b'};
 function setBg(k){if(!BGC[k])k='czern';document.documentElement.dataset.bg=k;try{localStorage.setItem('moje-aplikacje-bg',k)}catch(_){}document.querySelectorAll('#sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bg===k));const m=document.querySelector('meta[name=theme-color]');if(m)m.content=BGC[k]}
